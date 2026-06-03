@@ -3,40 +3,9 @@ import HttpBackend, { HttpBackendOptions } from 'i18next-http-backend';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import { initReactI18next } from 'react-i18next';
 
-export const NAMESPACES = [
-    'analytics',
-    'auth',
-    'common.actions',
-    'common.feedback',
-    'common.labels',
-    'entity.identity',
-    'entity.ownership',
-    'entity.profile.documentation',
-    'entity.profile.incident',
-    'entity.profile.tabs',
-    'entity.profile.validations',
-    'entity.profile.access',
-    'entity.profile.queries',
-    'entity.profile.schema',
-    'entity.profile.stats',
-    'entity.profile.view',
-    'entity.shared.containers',
-    'entity.views',
-    'governance.domain',
-    'governance.glossary',
-    'governance.structured-properties',
-    'home.v2',
-    'home.v3',
-    'misc',
-    'modules',
-    'settings.features',
-    'settings.page',
-    'settings.permissions',
-    'settings.posts',
-    'settings.preferences',
-    'settings.tokens',
-    'shared.query-builder',
-] as const;
+import { NAMESPACES } from '@src/i18n/namespaces';
+
+export { NAMESPACES };
 
 if (import.meta.env.DEV) {
     const { HMRPlugin } = await import('i18next-hmr/plugin');

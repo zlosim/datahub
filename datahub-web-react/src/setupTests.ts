@@ -29,6 +29,7 @@ import enGovernanceGlossary from '@src/i18n/locales/en/governance.glossary.json'
 import enGovernanceStructuredProperties from '@src/i18n/locales/en/governance.structured-properties.json';
 import enHomeV2 from '@src/i18n/locales/en/home.v2.json';
 import enHomeV3 from '@src/i18n/locales/en/home.v3.json';
+import enIngestSources from '@src/i18n/locales/en/ingest.sources.json';
 import enMisc from '@src/i18n/locales/en/misc.json';
 import enModules from '@src/i18n/locales/en/modules.json';
 import enSettingsFeatures from '@src/i18n/locales/en/settings.features.json';
@@ -38,46 +39,14 @@ import enSettingsPosts from '@src/i18n/locales/en/settings.posts.json';
 import enSettingsPreferences from '@src/i18n/locales/en/settings.preferences.json';
 import enSettingsTokens from '@src/i18n/locales/en/settings.tokens.json';
 import enSharedQueryBuilder from '@src/i18n/locales/en/shared.query-builder.json';
+import { NAMESPACES } from '@src/i18n/namespaces';
 import '@utils/dayjs';
 
 i18n.use(initReactI18next).init({
     lng: 'en',
     fallbackLng: 'en',
     initImmediate: false,
-    ns: [
-        'analytics',
-        'auth',
-        'common.actions',
-        'common.feedback',
-        'common.labels',
-        'entity.identity',
-        'entity.profile.documentation',
-        'entity.ownership',
-        'entity.profile.incident',
-        'entity.profile.tabs',
-        'entity.profile.validations',
-        'entity.profile.access',
-        'entity.profile.queries',
-        'entity.profile.schema',
-        'entity.profile.stats',
-        'entity.profile.view',
-        'entity.shared.containers',
-        'entity.views',
-        'governance.domain',
-        'governance.glossary',
-        'governance.structured-properties',
-        'home.v2',
-        'home.v3',
-        'misc',
-        'modules',
-        'settings.features',
-        'settings.page',
-        'settings.permissions',
-        'settings.posts',
-        'settings.preferences',
-        'settings.tokens',
-        'shared.query-builder',
-    ],
+    ns: [...NAMESPACES],
     resources: {
         en: {
             analytics: enAnalytics,
@@ -103,6 +72,7 @@ i18n.use(initReactI18next).init({
             'governance.structured-properties': enGovernanceStructuredProperties,
             'home.v2': enHomeV2,
             'home.v3': enHomeV3,
+            'ingest.sources': enIngestSources,
             misc: enMisc,
             modules: enModules,
             'settings.features': enSettingsFeatures,
