@@ -39,7 +39,7 @@ public class GetSchemaBlameResolverTest {
   public void testGetAuthorizedInvokesTimelineService() throws Exception {
     TimelineService mockTimelineService = mock(TimelineService.class);
     when(mockTimelineService.getTimeline(
-            any(), any(), anyLong(), anyLong(), any(), any(), anyBoolean()))
+            any(), any(), any(), anyLong(), anyLong(), any(), any(), anyBoolean()))
         .thenReturn(Collections.emptyList());
 
     GetSchemaBlameResolver resolver = new GetSchemaBlameResolver(mockTimelineService);
@@ -54,6 +54,6 @@ public class GetSchemaBlameResolverTest {
 
     resolver.get(mockEnv).get();
     verify(mockTimelineService, times(1))
-        .getTimeline(any(), any(), anyLong(), anyLong(), any(), any(), anyBoolean());
+        .getTimeline(any(), any(), any(), anyLong(), anyLong(), any(), any(), anyBoolean());
   }
 }

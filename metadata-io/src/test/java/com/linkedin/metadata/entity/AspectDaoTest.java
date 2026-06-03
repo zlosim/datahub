@@ -16,6 +16,7 @@ import com.linkedin.data.template.SetMode;
 import com.linkedin.data.template.StringMap;
 import com.linkedin.metadata.aspect.EntityAspect;
 import com.linkedin.metadata.aspect.SystemAspect;
+import com.linkedin.metadata.aspect.plugins.filter.ReadIntent;
 import com.linkedin.metadata.entity.ebean.EbeanAspectV2;
 import com.linkedin.metadata.entity.ebean.EbeanSystemAspect;
 import com.linkedin.metadata.entity.ebean.PartitionedStream;
@@ -417,24 +418,32 @@ public class AspectDaoTest {
   private class TestAspectDao implements AspectDao {
 
     @Override
-    public EntityAspect getAspect(String urn, String aspectName, long version) {
-      return null;
-    }
-
-    @Override
-    public EntityAspect getAspect(EntityAspectIdentifier key) {
+    public EntityAspect getAspect(
+        OperationContext opContext,
+        String urn,
+        String aspectName,
+        long version,
+        ReadIntent intent) {
       return null;
     }
 
     @Override
     public Map<EntityAspectIdentifier, EntityAspect> batchGet(
-        Set<EntityAspectIdentifier> keys, boolean forUpdate) {
+        OperationContext opContext,
+        Set<EntityAspectIdentifier> keys,
+        boolean forUpdate,
+        ReadIntent intent) {
       return null;
     }
 
     @Override
     public List<EntityAspect> getAspectsInRange(
-        Urn urn, Set<String> aspectNames, long startTimeMillis, long endTimeMillis) {
+        OperationContext opContext,
+        Urn urn,
+        Set<String> aspectNames,
+        long startTimeMillis,
+        long endTimeMillis,
+        ReadIntent intent) {
       return null;
     }
 

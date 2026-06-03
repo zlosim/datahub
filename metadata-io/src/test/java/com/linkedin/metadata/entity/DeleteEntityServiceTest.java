@@ -206,7 +206,9 @@ public class DeleteEntityServiceTest {
     dbValue.setCreatedOn(new Timestamp(auditStamp.getTime()));
 
     final Map<EntityAspectIdentifier, EntityAspect> dbEntries = Map.of(dbKey, dbValue);
-    Mockito.when(_aspectDao.batchGet(Mockito.any(), Mockito.anyBoolean())).thenReturn(dbEntries);
+    Mockito.when(
+            _aspectDao.batchGet(Mockito.any(), Mockito.any(), Mockito.anyBoolean(), Mockito.any()))
+        .thenReturn(dbEntries);
 
     RollbackResult result =
         new RollbackResult(
