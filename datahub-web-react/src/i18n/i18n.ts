@@ -23,6 +23,7 @@ export const NAMESPACES = [
     'governance.structured-properties',
     'home.v2',
     'home.v3',
+    'lineage',
     'misc',
     'modules',
     'settings.features',
