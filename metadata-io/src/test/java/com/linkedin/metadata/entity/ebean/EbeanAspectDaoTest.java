@@ -26,6 +26,7 @@ import com.linkedin.metadata.aspect.batch.AspectsBatch;
 import com.linkedin.metadata.config.EbeanConfiguration;
 import com.linkedin.metadata.entity.EntityAspectIdentifier;
 import com.linkedin.metadata.entity.TransactionResult;
+import com.linkedin.metadata.entity.storage.PrimaryStorageTestUtils;
 import com.linkedin.metadata.utils.AuditStampUtils;
 import com.linkedin.metadata.utils.metrics.MetricUtils;
 import com.linkedin.mxe.SystemMetadata;
@@ -55,7 +56,11 @@ public class EbeanAspectDaoTest {
     server = EbeanTestUtils.createTestServer(EbeanAspectDaoTest.class.getSimpleName());
     testDao =
         new EbeanAspectDao(
-            server, EbeanConfiguration.testDefault, mock(MetricUtils.class), List.of(), null);
+            PrimaryStorageTestUtils.ebeanResolver(server),
+            EbeanConfiguration.testDefault,
+            mock(MetricUtils.class),
+            List.of(),
+            null);
   }
 
   @AfterMethod
@@ -103,7 +108,9 @@ public class EbeanAspectDaoTest {
     testDao.runInTransactionWithRetryUnlocked(
         (txContext) -> {
           testDao.getNextVersions(
-              Map.of("urn:li:corpuser:testGetNextVersionForUpdate", Set.of("status")));
+              opContext,
+              Map.of("urn:li:corpuser:testGetNextVersionForUpdate", Set.of("status")),
+              true);
           return TransactionResult.commit("");
         },
         mock(AspectsBatch.class),
@@ -135,7 +142,7 @@ public class EbeanAspectDaoTest {
     testDao.runInTransactionWithRetryUnlocked(
         (txContext) -> {
           testDao.getLatestAspects(
-              mock(OperationContext.class),
+              opContext,
               Map.of("urn:li:corpuser:testGetLatestAspectsForUpdate", Set.of("status")),
               true);
           return TransactionResult.commit("");
@@ -169,6 +176,7 @@ public class EbeanAspectDaoTest {
     testDao.runInTransactionWithRetryUnlocked(
         (txContext) -> {
           testDao.batchGet(
+              opContext,
               Set.of(
                   new EntityAspectIdentifier(
                       "urn:li:corpuser:testbatchGetForUpdate1",
@@ -353,7 +361,7 @@ public class EbeanAspectDaoTest {
 
       // Verify it exists
       com.linkedin.metadata.aspect.EntityAspect beforeDelete =
-          testDao.getAspect(urnString, aspectName, ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, aspectName, ASPECT_LATEST_VERSION);
       assertNotNull(beforeDelete, "Aspect should exist before delete");
 
       // Delete the aspect
@@ -362,7 +370,7 @@ public class EbeanAspectDaoTest {
 
       // Verify it's deleted
       com.linkedin.metadata.aspect.EntityAspect afterDelete =
-          testDao.getAspect(urnString, aspectName, ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, aspectName, ASPECT_LATEST_VERSION);
       assertNull(afterDelete, "Aspect should be deleted when writable");
     } else {
       // When not writable, delete should be a no-op
@@ -388,11 +396,11 @@ public class EbeanAspectDaoTest {
 
       // Verify aspects exist
       com.linkedin.metadata.aspect.EntityAspect aspect1 =
-          testDao.getAspect(urnString, "corpUserInfo", ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, "corpUserInfo", ASPECT_LATEST_VERSION);
       com.linkedin.metadata.aspect.EntityAspect aspect2 =
-          testDao.getAspect(urnString, "status", ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, "status", ASPECT_LATEST_VERSION);
       com.linkedin.metadata.aspect.EntityAspect keyAspect =
-          testDao.getAspect(urnString, "corpUserKey", ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, "corpUserKey", ASPECT_LATEST_VERSION);
       assertTrue(
           aspect1 != null && aspect2 != null && keyAspect != null,
           "All aspects should exist before deletion");
@@ -408,11 +416,11 @@ public class EbeanAspectDaoTest {
 
       // Verify aspects are deleted
       com.linkedin.metadata.aspect.EntityAspect afterAspect1 =
-          testDao.getAspect(urnString, "corpUserInfo", ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, "corpUserInfo", ASPECT_LATEST_VERSION);
       com.linkedin.metadata.aspect.EntityAspect afterAspect2 =
-          testDao.getAspect(urnString, "status", ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, "status", ASPECT_LATEST_VERSION);
       com.linkedin.metadata.aspect.EntityAspect afterKeyAspect =
-          testDao.getAspect(urnString, "corpUserKey", ASPECT_LATEST_VERSION);
+          testDao.getAspect(opContext, urnString, "corpUserKey", ASPECT_LATEST_VERSION);
       assertTrue(
           afterAspect1 == null && afterAspect2 == null && afterKeyAspect == null,
           "All aspects should be deleted");
@@ -436,7 +444,7 @@ public class EbeanAspectDaoTest {
     String urnString = "urn:li:corpuser:testToggle";
     insertAspect(urnString, "status", ASPECT_LATEST_VERSION, "test-metadata");
     com.linkedin.metadata.aspect.EntityAspect aspect =
-        testDao.getAspect(urnString, "status", ASPECT_LATEST_VERSION);
+        testDao.getAspect(opContext, urnString, "status", ASPECT_LATEST_VERSION);
     assertTrue(aspect != null, "Insert should work when writable");
 
     // Now set to read-only
@@ -461,7 +469,8 @@ public class EbeanAspectDaoTest {
     // Insert should work again
     insertAspect("urn:li:corpuser:testToggle3", "status", ASPECT_LATEST_VERSION, "test-metadata");
     com.linkedin.metadata.aspect.EntityAspect aspect3 =
-        testDao.getAspect("urn:li:corpuser:testToggle3", "status", ASPECT_LATEST_VERSION);
+        testDao.getAspect(
+            opContext, "urn:li:corpuser:testToggle3", "status", ASPECT_LATEST_VERSION);
     assertTrue(aspect3 != null, "Insert should work again after re-enabling write");
   }
 
@@ -477,14 +486,16 @@ public class EbeanAspectDaoTest {
 
     // Read operations should still work
     com.linkedin.metadata.aspect.EntityAspect aspect =
-        testDao.getAspect(urnString, "status", ASPECT_LATEST_VERSION);
+        testDao.getAspect(opContext, urnString, "status", ASPECT_LATEST_VERSION);
     assertTrue(aspect != null, "Read operations should work when not writable");
     assertEquals(aspect.getMetadata(), "test-metadata", "Read should return correct data");
 
     // Batch get should work
     Map<EntityAspectIdentifier, com.linkedin.metadata.aspect.EntityAspect> batchResult =
         testDao.batchGet(
-            Set.of(new EntityAspectIdentifier(urnString, "status", ASPECT_LATEST_VERSION)), false);
+            opContext,
+            Set.of(new EntityAspectIdentifier(urnString, "status", ASPECT_LATEST_VERSION)),
+            false);
     assertEquals(batchResult.size(), 1, "Batch get should work when not writable");
 
     // Count should work
@@ -529,7 +540,8 @@ public class EbeanAspectDaoTest {
     // Writes should work again
     insertAspect("urn:li:corpuser:postMigration", "status", ASPECT_LATEST_VERSION, "test");
     com.linkedin.metadata.aspect.EntityAspect aspect =
-        testDao.getAspect("urn:li:corpuser:postMigration", "status", ASPECT_LATEST_VERSION);
+        testDao.getAspect(
+            opContext, "urn:li:corpuser:postMigration", "status", ASPECT_LATEST_VERSION);
     assertTrue(aspect != null, "Writes work after migration");
   }
 }

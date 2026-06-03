@@ -47,18 +47,28 @@ public interface AspectDao {
 
   @Nullable
   EntityAspect getAspect(
-      @Nonnull final String urn, @Nonnull final String aspectName, final long version);
+      @Nonnull OperationContext opContext,
+      @Nonnull final String urn,
+      @Nonnull final String aspectName,
+      final long version);
 
   @Nullable
-  EntityAspect getAspect(@Nonnull final EntityAspectIdentifier key);
+  EntityAspect getAspect(
+      @Nonnull OperationContext opContext, @Nonnull final EntityAspectIdentifier key);
 
   @Nonnull
   Map<EntityAspectIdentifier, EntityAspect> batchGet(
-      @Nonnull final Set<EntityAspectIdentifier> keys, boolean forUpdate);
+      @Nonnull OperationContext opContext,
+      @Nonnull final Set<EntityAspectIdentifier> keys,
+      boolean forUpdate);
 
   @Nonnull
   List<EntityAspect> getAspectsInRange(
-      @Nonnull Urn urn, Set<String> aspectNames, long startTimeMillis, long endTimeMillis);
+      @Nonnull OperationContext opContext,
+      @Nonnull Urn urn,
+      Set<String> aspectNames,
+      long startTimeMillis,
+      long endTimeMillis);
 
   /**
    * @param urn urn to fetch
@@ -275,15 +285,25 @@ public interface AspectDao {
       final int start,
       final int pageSize);
 
-  Map<String, Map<String, Long>> getNextVersions(@Nonnull Map<String, Set<String>> urnAspectMap);
+  Map<String, Map<String, Long>> getNextVersions(
+      @Nonnull OperationContext opContext,
+      @Nonnull Map<String, Set<String>> urnAspectMap,
+      boolean lockLatestForWrite);
 
-  default long getNextVersion(@Nonnull final String urn, @Nonnull final String aspectName) {
-    return getNextVersions(urn, Set.of(aspectName)).get(aspectName);
+  default long getNextVersion(
+      @Nonnull OperationContext opContext,
+      @Nonnull final String urn,
+      @Nonnull final String aspectName) {
+    return getNextVersions(opContext, Map.of(urn, Set.of(aspectName)), true)
+        .get(urn)
+        .get(aspectName);
   }
 
   default Map<String, Long> getNextVersions(
-      @Nonnull final String urn, @Nonnull final Set<String> aspectNames) {
-    return getNextVersions(Map.of(urn, aspectNames)).get(urn);
+      @Nonnull OperationContext opContext,
+      @Nonnull final String urn,
+      @Nonnull final Set<String> aspectNames) {
+    return getNextVersions(opContext, Map.of(urn, aspectNames), true).get(urn);
   }
 
   long getMaxVersion(@Nonnull final String urn, @Nonnull final String aspectName);

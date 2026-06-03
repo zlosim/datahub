@@ -417,24 +417,32 @@ public class AspectDaoTest {
   private class TestAspectDao implements AspectDao {
 
     @Override
-    public EntityAspect getAspect(String urn, String aspectName, long version) {
+    public EntityAspect getAspect(
+        @Nonnull OperationContext opContext, String urn, String aspectName, long version) {
       return null;
     }
 
     @Override
-    public EntityAspect getAspect(EntityAspectIdentifier key) {
+    public EntityAspect getAspect(
+        @Nonnull OperationContext opContext, @Nonnull EntityAspectIdentifier key) {
       return null;
     }
 
     @Override
     public Map<EntityAspectIdentifier, EntityAspect> batchGet(
-        Set<EntityAspectIdentifier> keys, boolean forUpdate) {
+        @Nonnull OperationContext opContext,
+        @Nonnull Set<EntityAspectIdentifier> keys,
+        boolean forUpdate) {
       return null;
     }
 
     @Override
     public List<EntityAspect> getAspectsInRange(
-        Urn urn, Set<String> aspectNames, long startTimeMillis, long endTimeMillis) {
+        @Nonnull OperationContext opContext,
+        @Nonnull Urn urn,
+        Set<String> aspectNames,
+        long startTimeMillis,
+        long endTimeMillis) {
       return null;
     }
 
@@ -514,7 +522,10 @@ public class AspectDaoTest {
     }
 
     @Override
-    public Map<String, Map<String, Long>> getNextVersions(Map<String, Set<String>> urnAspectMap) {
+    public Map<String, Map<String, Long>> getNextVersions(
+        @Nonnull OperationContext opContext,
+        @Nonnull Map<String, Set<String>> urnAspectMap,
+        boolean lockLatestForWrite) {
       return null;
     }
 

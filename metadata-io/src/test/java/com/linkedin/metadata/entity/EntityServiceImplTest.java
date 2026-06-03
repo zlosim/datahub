@@ -1480,7 +1480,11 @@ public class EntityServiceImplTest {
         .thenReturn(latestDefinition);
     when(mockAspectDao.getVersionRange(propertyUrn.toString(), STRUCTURED_PROPERTY_KEY_ASPECT_NAME))
         .thenReturn(Pair.of(0L, 1L));
-    when(mockAspectDao.getAspect(propertyUrn.toString(), STRUCTURED_PROPERTY_KEY_ASPECT_NAME, 1L))
+    when(mockAspectDao.getAspect(
+            any(OperationContext.class),
+            eq(propertyUrn.toString()),
+            eq(STRUCTURED_PROPERTY_KEY_ASPECT_NAME),
+            eq(1L)))
         .thenReturn(keyAspectAtVersionOne);
     when(mockAspectDao.deleteUrn(any(OperationContext.class), any(), eq(propertyUrn.toString())))
         .thenReturn(2);

@@ -490,7 +490,8 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
     version = calculateVersionNumber(urn, aspectName, version);
     final EntityAspectIdentifier primaryKey =
         new EntityAspectIdentifier(urn.toString(), aspectName, version);
-    final Optional<EntityAspect> maybeAspect = Optional.ofNullable(aspectDao.getAspect(primaryKey));
+    final Optional<EntityAspect> maybeAspect =
+        Optional.ofNullable(aspectDao.getAspect(opContext, primaryKey));
 
     return Pair.of(
         EntityUtils.toSystemAspect(opContext.getRetrieverContext(), maybeAspect.orElse(null), false)
@@ -1101,7 +1102,7 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
                           // read #2 (potentially)
                           final Map<String, Map<String, Long>> nextVersions =
                               EntityUtils.calculateNextVersions(
-                                  txContext, aspectDao, batchAspects, urnAspects);
+                                  opContext, txContext, aspectDao, batchAspects, urnAspects);
 
                           // 1. Convert patches to full upserts
                           // 2. Run any entity/aspect level hooks
@@ -1135,6 +1136,7 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
 
                             Map<String, Map<String, Long>> newNextVersions =
                                 EntityUtils.calculateNextVersions(
+                                    opContext,
                                     txContext,
                                     aspectDao,
                                     updatedLatestAspects,
@@ -2894,7 +2896,8 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
                             : aspectName,
                         ASPECT_LATEST_VERSION))
             .collect(Collectors.toSet());
-    final Map<EntityAspectIdentifier, EntityAspect> aspects = aspectDao.batchGet(dbKeys, forUpdate);
+    final Map<EntityAspectIdentifier, EntityAspect> aspects =
+        aspectDao.batchGet(opContext, dbKeys, forUpdate);
     final Set<String> existingUrnStrings =
         aspects.values().stream()
             .filter(Objects::nonNull)
@@ -3012,7 +3015,7 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
                         (EntityAspect.EntitySystemAspect)
                             EntityUtils.toSystemAspect(
                                     opContext.getRetrieverContext(),
-                                    aspectDao.getAspect(urn, aspectName, maxVersion),
+                                    aspectDao.getAspect(opContext, urn, aspectName, maxVersion),
                                     true)
                                 .orElse(null);
                     SystemMetadata previousSysMetadata =
@@ -3252,7 +3255,8 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
     Iterators.partition(dbKeys.iterator(), MAX_KEYS_PER_QUERY)
         .forEachRemaining(
             batch ->
-                batchGetResults.putAll(aspectDao.batchGet(ImmutableSet.copyOf(batch), forUpdate)));
+                batchGetResults.putAll(
+                    aspectDao.batchGet(opContext, ImmutableSet.copyOf(batch), forUpdate)));
     return batchGetResults;
   }
 
@@ -3271,7 +3275,8 @@ public class EntityServiceImpl implements EntityService<ChangeItemImpl> {
 
   private Map<EntityAspectIdentifier, EnvelopedAspect> getEnvelopedAspects(
       @Nonnull OperationContext opContext, final Set<EntityAspectIdentifier> dbKeys) {
-    final Map<EntityAspectIdentifier, EntityAspect> dbEntries = aspectDao.batchGet(dbKeys, false);
+    final Map<EntityAspectIdentifier, EntityAspect> dbEntries =
+        aspectDao.batchGet(opContext, dbKeys, false);
 
     List<SystemAspect> envelopedAspects =
         EntityUtils.toSystemAspects(opContext.getRetrieverContext(), dbEntries.values());

@@ -37,6 +37,7 @@ import com.linkedin.metadata.entity.TransactionResult;
 import com.linkedin.metadata.entity.ebean.EbeanAspectV2;
 import com.linkedin.metadata.entity.ebean.PartitionedStream;
 import com.linkedin.metadata.entity.restoreindices.RestoreIndicesArgs;
+import com.linkedin.metadata.entity.storage.PrimaryStorageResolver;
 import com.linkedin.metadata.query.ExtraInfo;
 import com.linkedin.metadata.query.ExtraInfoArray;
 import com.linkedin.metadata.query.ListResultMetadata;
@@ -62,18 +63,24 @@ import lombok.extern.slf4j.Slf4j;
 public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
 
   private final CqlSession _cqlSession;
+  private final PrimaryStorageResolver primaryStorageResolver;
   private boolean canWrite = true;
   @Setter private boolean connectionValidated = false;
   @Getter @Nonnull private final List<SystemAspectValidator> systemAspectValidators;
   @Getter @Nullable private final AspectSizeValidationConfiguration validationConfig;
 
   public CassandraAspectDao(
-      @Nonnull final CqlSession cqlSession,
+      @Nonnull final PrimaryStorageResolver primaryStorageResolver,
       @Nonnull List<SystemAspectValidator> systemAspectValidators,
       @Nullable AspectSizeValidationConfiguration validationConfig) {
-    _cqlSession = cqlSession;
+    this.primaryStorageResolver = primaryStorageResolver;
+    this._cqlSession = primaryStorageResolver.resolveCassandraPrimary();
     this.systemAspectValidators = systemAspectValidators;
     this.validationConfig = validationConfig;
+  }
+
+  private CqlSession readSession(@Nullable OperationContext opContext, boolean forUpdate) {
+    return primaryStorageResolver.resolveCassandra(opContext, forUpdate);
   }
 
   private boolean validateConnection() {
@@ -97,7 +104,7 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
       @Nonnull String aspectName,
       boolean forUpdate) {
     validateConnection();
-    return Optional.ofNullable(getAspect(urn, aspectName, ASPECT_LATEST_VERSION))
+    return Optional.ofNullable(getAspect(opContext, urn, aspectName, ASPECT_LATEST_VERSION))
         .map(
             a -> {
               // Pre-patch validation if this is for update
@@ -137,14 +144,14 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
   @Override
   public long getMaxVersion(@Nonnull final String urn, @Nonnull final String aspectName) {
     validateConnection();
-    Map<String, Pair<Long, Long>> result = getVersionRanges(urn, ImmutableSet.of(aspectName));
+    Map<String, Pair<Long, Long>> result = getVersionRanges(null, urn, ImmutableSet.of(aspectName));
     return result.get(aspectName).getSecond();
   }
 
   @Override
   @Nonnull
   public Pair<Long, Long> getVersionRange(@Nonnull String urn, @Nonnull String aspectName) {
-    Map<String, Pair<Long, Long>> result = getVersionRanges(urn, ImmutableSet.of(aspectName));
+    Map<String, Pair<Long, Long>> result = getVersionRanges(null, urn, ImmutableSet.of(aspectName));
     return result.get(aspectName);
   }
 
@@ -183,7 +190,9 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
   }
 
   private Map<String, Pair<Long, Long>> getVersionRanges(
-      @Nonnull final String urn, @Nonnull final Set<String> aspectNames) {
+      @Nullable OperationContext opContext,
+      @Nonnull final String urn,
+      @Nonnull final Set<String> aspectNames) {
     SimpleStatement ss =
         selectFrom(CassandraAspect.TABLE_NAME)
             .selectors(
@@ -203,7 +212,7 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
                     Selector.column(CassandraAspect.ASPECT_COLUMN)))
             .build();
 
-    ResultSet rs = _cqlSession.execute(ss);
+    ResultSet rs = readSession(opContext, false).execute(ss);
     Map<String, Pair<Long, Long>> aspectVersionRanges =
         rs.all().stream()
             .collect(
@@ -256,19 +265,22 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
   @Override
   @Nonnull
   public Map<EntityAspectIdentifier, EntityAspect> batchGet(
-      @Nonnull final Set<EntityAspectIdentifier> keys, boolean forUpdate) {
+      @Nonnull OperationContext opContext,
+      @Nonnull final Set<EntityAspectIdentifier> keys,
+      boolean forUpdate) {
     validateConnection();
     return keys.stream()
-        .map(this::getAspect)
+        .map(key -> getAspect(opContext, key))
         .filter(Objects::nonNull)
         .collect(Collectors.toMap(EntityAspectIdentifier::fromEntityAspect, aspect -> aspect));
   }
 
   @Override
   @Nullable
-  public EntityAspect getAspect(@Nonnull EntityAspectIdentifier key) {
+  public EntityAspect getAspect(
+      @Nonnull OperationContext opContext, @Nonnull EntityAspectIdentifier key) {
     validateConnection();
-    return getAspect(key.getUrn(), key.getAspect(), key.getVersion());
+    return getAspect(opContext, key.getUrn(), key.getAspect(), key.getVersion());
   }
 
   @Override
@@ -512,7 +524,11 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
 
   @Override
   @Nullable
-  public EntityAspect getAspect(@Nonnull String urn, @Nonnull String aspectName, long version) {
+  public EntityAspect getAspect(
+      @Nonnull OperationContext opContext,
+      @Nonnull String urn,
+      @Nonnull String aspectName,
+      long version) {
     validateConnection();
     SimpleStatement ss =
         selectFrom(CassandraAspect.TABLE_NAME)
@@ -526,7 +542,7 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
             .limit(1)
             .build();
 
-    ResultSet rs = _cqlSession.execute(ss);
+    ResultSet rs = readSession(opContext, false).execute(ss);
     Row row = rs.one();
     return row == null ? null : rowToEntityAspect(row);
   }
@@ -663,13 +679,16 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
   }
 
   @Override
-  public Map<String, Map<String, Long>> getNextVersions(Map<String, Set<String>> urnAspectMap) {
+  public Map<String, Map<String, Long>> getNextVersions(
+      @Nonnull OperationContext opContext,
+      Map<String, Set<String>> urnAspectMap,
+      boolean lockLatestForWrite) {
     validateConnection();
     Map<String, Map<String, Long>> result = new HashMap<>();
 
     for (Map.Entry<String, Set<String>> aspectNames : urnAspectMap.entrySet()) {
       Map<String, Pair<Long, Long>> maxVersions =
-          getVersionRanges(aspectNames.getKey(), aspectNames.getValue());
+          getVersionRanges(opContext, aspectNames.getKey(), aspectNames.getValue());
       Map<String, Long> nextVersions = new HashMap<>();
 
       for (String aspectName : aspectNames.getValue()) {
@@ -738,7 +757,11 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
   @Override
   @Nonnull
   public List<EntityAspect> getAspectsInRange(
-      @Nonnull Urn urn, Set<String> aspectNames, long startTimeMillis, long endTimeMillis) {
+      @Nonnull OperationContext opContext,
+      @Nonnull Urn urn,
+      Set<String> aspectNames,
+      long startTimeMillis,
+      long endTimeMillis) {
     validateConnection();
     SimpleStatement ss =
         selectFrom(CassandraAspect.TABLE_NAME)
@@ -754,7 +777,7 @@ public class CassandraAspectDao implements AspectDao, AspectMigrationsDao {
             .allowFiltering()
             .build();
 
-    ResultSet rs = _cqlSession.execute(ss);
+    ResultSet rs = readSession(opContext, false).execute(ss);
 
     return rs.all().stream().map(CassandraAspect::rowToEntityAspect).collect(Collectors.toList());
   }
