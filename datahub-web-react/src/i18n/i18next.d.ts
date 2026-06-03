@@ -15,6 +15,7 @@ import type enEntityViews from '@src/i18n/locales/en/entity.views.json';
 import type enHomeV2 from '@src/i18n/locales/en/home.v2.json';
 import type enHomeV3 from '@src/i18n/locales/en/home.v3.json';
 import type enModules from '@src/i18n/locales/en/modules.json';
+import type enSearch from '@src/i18n/locales/en/search.json';
 import type enSettingsFeatures from '@src/i18n/locales/en/settings.features.json';
 import type enSettingsPage from '@src/i18n/locales/en/settings.page.json';
 import type enSettingsPermissions from '@src/i18n/locales/en/settings.permissions.json';
@@ -49,6 +50,7 @@ declare module 'i18next' {
             'settings.posts': typeof enSettingsPosts;
             'settings.preferences': typeof enSettingsPreferences;
             'settings.tokens': typeof enSettingsTokens;
+            search: typeof enSearch;
             'shared.query-builder': typeof enSharedQueryBuilder;
         };
     }

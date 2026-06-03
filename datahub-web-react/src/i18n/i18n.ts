@@ -27,6 +27,7 @@ export const NAMESPACES = [
     'settings.posts',
     'settings.preferences',
     'settings.tokens',
+    'search',
     'shared.query-builder',
 ] as const;
 
